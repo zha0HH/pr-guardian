@@ -1,0 +1,150 @@
+# PR Guardian Configuration
+# =========================
+# This file controls which rules run, their thresholds, and output behavior.
+# Generate a fresh copy with: pr-guardian init
+
+# Minimum severity level to report (info, warning, error, critical)
+minimum_severity: info
+
+# Exit with non-zero code when findings at this level or higher are found
+# Use in CI to block merges when issues are detected
+fail_on: error
+
+# Default base branch to diff against
+base_branch: main
+
+# ── Rule Configuration ───────────────────────────────────────────────────
+# Each rule can be enabled/disabled and some have additional settings.
+
+rules:
+
+  # ─── Security Rules ──────────────────────────────────────────────────────
+  security:
+    enabled: true
+    hardcoded_secrets:
+      enabled: true
+      # Custom patterns (regex) to match additional secret patterns
+      # custom_patterns: []
+    dangerous_imports:
+      enabled: true
+    sql_injection:
+      enabled: true
+    xss_patterns:
+      enabled: true
+    path_traversal:
+      enabled: true
+    weak_crypto:
+      enabled: true
+    insecure_deserialization:
+      enabled: true
+    os_command_injection:
+      enabled: true
+    open_redirect:
+      enabled: true
+    debug_mode_enabled:
+      enabled: true
+    exposed_credentials_in_logs:
+      enabled: true
+    missing_csrf_protection:
+      enabled: true
+
+  # ─── Code Quality Rules ─────────────────────────────────────────────────
+  quality:
+    enabled: true
+    file_too_large:
+      enabled: true
+      max_lines: 500
+    function_too_long:
+      enabled: true
+      max_lines: 100
+    todo_fixme:
+      enabled: true
+      max_count: 5          # Warn if more than this many markers per file
+    print_statements:
+      enabled: true
+    bare_except:
+      enabled: true
+    exception_swallowing:
+      enabled: true
+    missing_type_hints:
+      enabled: false         # Often too noisy; enable for strict projects
+    commented_out_code:
+      enabled: true
+    magic_numbers:
+      enabled: false         # Enable for strict code style enforcement
+    deeply_nested:
+      enabled: true
+      max_depth: 4
+    duplicate_code_patterns:
+      enabled: false
+    import_order:
+      enabled: false
+
+  # ─── Testing Rules ──────────────────────────────────────────────────────
+  testing:
+    enabled: true
+    missing_tests:
+      enabled: true
+    test_file_naming:
+      enabled: true
+    test_coverage_hint:
+      enabled: true
+    skipped_tests:
+      enabled: true
+    focused_tests:
+      enabled: true
+    assertion_count:
+      enabled: true
+
+  # ─── Breaking Change Rules ──────────────────────────────────────────────
+  breaking:
+    enabled: true
+    removed_function:
+      enabled: true
+    changed_signature:
+      enabled: true
+    removed_class:
+      enabled: true
+    changed_return_type:
+      enabled: true
+    removed_export:
+      enabled: true
+    changed_exception:
+      enabled: true
+    renamed_module:
+      enabled: true
+    api_endpoint_changed:
+      enabled: true
+
+# ── Ignore Patterns ───────────────────────────────────────────────────────
+# Files matching these glob patterns will be excluded from scanning.
+ignore_paths:
+  - "*.lock"
+  - "*.pyc"
+  - "__pycache__/"
+  - "node_modules/"
+  - ".git/"
+  - "*.min.js"
+  - "*.min.css"
+  - "*.svg"
+  - "*.png"
+  - "*.jpg"
+  - "dist/"
+  - "build/"
+  - "vendor/"
+
+# ── Custom Patterns ───────────────────────────────────────────────────────
+# Add project-specific patterns here. Each pattern has a name, regex,
+# severity, category, message, and suggestion.
+custom_patterns: {}
+# Example:
+#   - name: "legacy_api_call"
+#     regex: "deprecated_function\\(.*\\)"
+#     severity: "warning"
+#     category: "quality"
+#     message: "Deprecated function still in use"
+#     suggestion: "Migrate to the new API: new_function()"
+
+# ── File Limits ───────────────────────────────────────────────────────────
+file_limits:
+  max_size_bytes: 1048576  # 1 MB — files larger than this are skipped
