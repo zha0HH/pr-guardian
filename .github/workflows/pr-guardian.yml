@@ -1,0 +1,73 @@
+name: PR Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      base_branch:
+        description: 'Base branch to diff against'
+        default: 'main'
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  review:
+    name: PR Guardian Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base branch
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref || inputs.base_branch || 'main' }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PR Guardian
+        run: |
+          pip install pr-guardian
+
+      - name: Run PR Guardian
+        id: guardian
+        continue-on-error: true
+        run: |
+          pr-guardian check \
+            --base origin/${{ github.event.pull_request.base.ref || inputs.base_branch || 'main' }} \
+            --format github \
+            --fail-on error \
+            --output /tmp/pr-guardian-report.md
+
+      - name: Post review comment
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: pr-guardian-review
+          path: /tmp/pr-guardian-report.md
+
+      - name: Create issue for failures
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('/tmp/pr-guardian-report.md', 'utf8');
+            const title = `PR Guardian found issues in #${context.issue.number}`;
+            const body = `## PR Guardian detected issues\n\n${report.substring(0, 60000)}`;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: title,
+              body: body,
+              labels: ['pr-guardian', 'review-needed']
+            });
